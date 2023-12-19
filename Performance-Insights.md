@@ -4,9 +4,9 @@ Below are some metrics gained through executing simple performance tests to vali
 
 ### Load Profile
 
-500 Virtual Users
-60s Ramp Period
-5 minute test duration
+* 500 Virtual Users
+* 60s Ramp Period
+* 5 minute test duration
 
 ### Collection Under Test
 
