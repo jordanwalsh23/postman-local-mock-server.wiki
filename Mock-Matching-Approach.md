@@ -1,31 +1,21 @@
 ## Mock Matching Approach
 
-This is a short overview on the approach taken to perform the mock response matching in this library.
+The mock matching algorithm mirrors much of Postman's supplied approach - https://learning.postman.com/docs/designing-and-developing-your-api/mocking-data/matching-algorithm/
 
-Upon receiving a request, the library will attempt to match the inbound request with a response using the following steps:
+The mock server will accept requests that use any path, with any HTTP method. The service then searches the list of responses in the supplied collection that potentially match the inbound request, and it then returns the closest match based based on a series of factors.
 
-1. Inspect all of the requests in the mocked collection and filter based on the inbound request method and path.
-2. Iterate through all of the matched requests and perform the following steps:
-  2.1. If no responses - skip.
-  2.2. Check to see if one of the `x-postman` headers is used. If so, return.
-  2.3. Check to see if the `x-postman` header to match payload is used and the request is POST, PUT, or PATCH. Iterate the responses and if we find a match, return.
-  2.4. Iterate the responses and give a point to each response if the path matches, if the query parameters match and if the headers match.
-  2.5. Return the response with the highest score.
-3. Replace any variables (faker.js or from the request data) in the best matched response.
-4. Send the response back to the client.
+The following steps are used to find the best matched response:
 
-In the event no response is found, return a 404 not found. 
+1. **HTTP Method** - Filter out any responses from the collection that don't match the inbound HTTP method.
+2. **x-mock Headers** - If an x-mock header was used, filter for only responses that match this header.
+3. **URL Match** - Filter for responses that match the URL supplied in the request. This matching looks for path matches as well as query parameters and partial matches.
+4. **Match Headers** - If the `x-mock-match-request-headers` modifier is used, validate that the responses contain the request header specified.
+5. **Match Body** - If the `x-mock-match-request-body` modifier is used, validate that the responses contain a matching request body.
 
-## Potential Improvements
+If at the end of this no responses are left, the service will return a 404 Not Found. Otherwise, the best matched response based on a score will be returned.
 
-### Use Postman's Mock Matching Algorithm
+## Mock Matching Improvements
 
-The mock matching algorithm could be improved to use Postman's supplied approach - https://learning.postman.com/docs/designing-and-developing-your-api/mocking-data/matching-algorithm/
+### Multiple responses match the supplied x-mock header
 
-This would make the local mock server behavior align exactly to how Postman works, providing an all round better experience.
-
-### Reduce duplication of loops
-
-There are several places in the tool that iterate the same data set multiple times. For smaller collections this doesn't matter so much but as the collection gets larger this could impact performance.
-
-Removing duplication of loops will help ensure that the application remains performant.
+If an `x-mock` header is provided and the collection has multiple responses that match, currently the service will simply return the first one found. To better match the Postman approach it should first order the list of responses that are left by ID and then return the first 2xx response. If none can be found it can then return the first mock response found.
